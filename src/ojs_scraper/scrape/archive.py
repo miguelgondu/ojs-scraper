@@ -2,6 +2,8 @@ import logging
 import re
 from typing import cast
 
+from requests.exceptions import HTTPError
+
 from ojs_scraper.clients import ClientProtocol, SoupClient
 from ojs_scraper.utils.types import Link
 
@@ -21,7 +23,15 @@ def scrape_archive(
 
     while counter < max_counter:
         current_url = f"{base_url}/{counter}"
-        current_page_soup = client.get(current_url)
+        try:
+            current_page_soup = client.get(current_url)
+        except HTTPError as e:
+            logger.info(
+                "Archive scraping: Stopping at url %s. Exception found: %s",
+                current_url,
+                e,
+            )
+            break
 
         curent_issue_a_tags = current_page_soup.find_all("a", href=issue_view_pattern)
         current_issue_links = {
